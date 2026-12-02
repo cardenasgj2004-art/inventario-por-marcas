@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario por marcas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido y ordenado, como el mostrador de un spa de uñas.
+   IDEA: la vitrina del spa: cada marca es un estante y cada línea de producto una tarjeta en él.
+   PICTURE: las tarjetas mismas: la marca arriba en dorado, la línea en grande y su descripción.
+   COLOUR and TYPE: los de La Guapa: chocolate, dorado y crema; Cormorant Garamond para títulos, Inter para el resto.
+   LAYOUT: registro en una columna fija a la izquierda, vitrina a la derecha; en el celular, dos pestañas. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f1e8,#17100d);--card:light-dark(#fffdf9,#221813);--card2:light-dark(#f1e7da,#2c2019);
+  --ink:light-dark(#2e1a14,#f3e8dc);--ink2:light-dark(#6b5348,#c9b7a8);--muted:light-dark(#8f7d71,#9c8a7d);
+  --line:light-dark(#e6d9c8,#3a2c24);--choco:light-dark(#3b1f17,#e9c98a);--onchoco:light-dark(#fff,#2a1a12);
+  --gold:light-dark(#a87b22,#e0b45c);--gold-soft:light-dark(#f3e6cc,#3a2b17);
+  --warn:light-dark(#a35d0c,#f0a54a);--bad:light-dark(#b42318,#ff8a7a);--ok:light-dark(#2f7d4f,#7fd3a0);
+  --serif:'Cormorant Garamond',Georgia,serif;--sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance}
+.hide{display:none!important}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--card)}
+.top h1{font-family:var(--serif);font-size:clamp(26px,4vw,34px);font-weight:700}
+.top p{margin:2px 0 0;color:var(--ink2);font-size:14px}
+.status{font-size:13px;color:var(--muted);white-space:nowrap}
+.tabs{display:none;gap:6px;padding:10px 16px 0}
+.tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.tabs button.on{background:var(--choco);color:var(--onchoco);border-color:var(--choco)}
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;padding:22px max(4vw,16px) 48px;max-width:1320px;margin:0 auto;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+#reg{position:sticky;top:16px}
+#reg h2,.shelf-head h2{font-family:var(--serif);font-size:28px;font-weight:700}
+.step{border:0;padding:0;margin:18px 0 0}
+.step legend{font-weight:700;font-size:14px;color:var(--gold);padding:0;margin-bottom:8px}
+.step legend b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold-soft);margin-right:6px;font-size:12px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-top:10px}
+.in{display:block;width:100%;min-height:44px;margin-top:4px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+textarea.in{resize:vertical;min-height:70px}
+.in:focus,select:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;white-space:nowrap}
+.btn.main{background:var(--choco);color:var(--onchoco);border-color:var(--choco);width:100%;margin-top:18px;font-size:16px}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.msg{min-height:22px;margin:10px 0 0;font-size:14px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink2);margin:0}
+.crumbs button{border:0;background:none;padding:4px 0;color:var(--gold);font-weight:600}
+.shelf-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sub{color:var(--ink2);font-size:14px;margin-top:4px}
+.search{width:100%;max-width:520px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{position:relative;text-align:left;display:grid;align-content:start;gap:4px;padding:16px;border-radius:18px;border:1px solid var(--line);background:var(--card);width:100%;transition:transform .15s,box-shadow .15s}
+.card[role=button]{cursor:pointer}
+.card[role=button]:hover{box-shadow:0 10px 26px rgb(59 31 23 / .12)}
+.card[role=button]:active{transform:scale(.985)}
+.card .kb{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.02em;padding-right:70px}
+.card .nm{font-family:var(--serif);font-size:24px;font-weight:700;line-height:1.1;padding-right:70px}
+.card .ds{font-size:14px;color:var(--ink2)}
+.card .ct{font-size:13px;color:var(--muted)}
+.card .ed{position:absolute;top:10px;right:10px}
+/* Atrás / Adelante: dos botones redondos y discretos junto a la ruta */
+.navrow{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.hist{display:inline-flex;gap:6px;flex:none}
+.hist button{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink2);padding:0;transition:background .15s,color .15s,border-color .15s}
+.hist button svg{width:18px;height:18px}
+.hist button:not(:disabled):hover{background:var(--card2);color:var(--ink);border-color:var(--ink2)}
+.hist button:disabled{opacity:.35;cursor:default}
+.empty{text-align:center;color:var(--muted);padding:40px 16px;border:2px dashed var(--line);border-radius:18px}
+.ov{position:fixed;inset:0;background:rgb(20 10 6 / .45);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg{background:var(--card);border-radius:20px;padding:20px;width:min(460px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgb(0 0 0 / .3)}
+.dlg h3{font-family:var(--serif);font-size:26px}
+.dlg .acts{display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap}
+@media (max-width:860px){
+  .tabs{display:flex}
+  main{grid-template-columns:minmax(0,1fr);padding-top:14px}
+  #reg{position:static}
+  body[data-tab=ver] #reg,body[data-tab=reg] #shelf{display:none}
+}
+@media (max-width:480px){.status{display:none}}
+@media (prefers-reduced-motion:reduce){.card,.hist button{transition:none}}
+</style>
+</head>
+<body data-tab="reg">
+<header class="top">
+  <div><h1>Inventario por marcas</h1><p>Se registra a la izquierda y se ordena solo: cada marca con sus líneas de producto.</p></div>
+  <span class="status" id="status">Conectando…</span>
+</header>
+<nav class="tabs" aria-label="Secciones">
+  <button type="button" data-t="reg" class="on">Registrar</button>
+  <button type="button" data-t="ver">Inventario ordenado</button>
+</nav>
+<main>
+  <section class="panel" id="reg" aria-labelledby="regT">
+    <h2 id="regT">Registrar</h2>
+    <p class="note" style="margin-top:4px">Elige o crea la marca y escribe la línea de producto. Después de guardar, la marca queda elegida para seguir con la siguiente línea.</p>
+    <form id="f" novalidate>
+      <fieldset class="step"><legend><b>1</b>Marca</legend>
+        <select class="in" id="fM" aria-label="Marca"></select>
+        <input class="in hide" id="fMn" maxlength="40" placeholder="Nombre de la marca nueva" aria-label="Nombre de la marca nueva">
+      </fieldset>
+      <fieldset class="step"><legend><b>2</b>Línea de producto</legend>
+        <input class="in" id="fPn" maxlength="40" placeholder="Ej. Esmaltes, Limas, Gel de construcción" aria-label="Nombre de la línea de producto">
+        <label class="f">Descripción <span style="font-weight:400">(opcional)</span>
+          <textarea class="in" id="fPd" maxlength="280" placeholder="Ej. Esmalte en gel de color que se seca en la lámpara UV/LED."></textarea></label>
+      </fieldset>
+      <button class="btn main" id="fSave">Guardar línea</button>
+      <p class="msg" id="fMsg" role="status"></p>
+    </form>
+  </section>
+  <section id="shelf" aria-live="polite"><div class="empty">Cargando el inventario…</div></section>
+</main>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const byName = (x, y) => x.name.localeCompare(y.name, 'es', { numeric: true, sensitivity: 'base' });
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+};
+
+// marcas: { name } · productos (líneas de producto): { marcaId, name, desc }
+const S = { marcas: [], productos: [], ready: 0, view: '', q: '', canWrite: null };
+const F = { m: '' }; // la marca elegida en el formulario
+let db = null;
+
+const marca = (id) => S.marcas.find((x) => x.id === id);
+const linesOf = (mId) => S.productos.filter((p) => p.marcaId === mId).sort(byName);
+const clean = (snap) => snap.docs.map((d) => { const x = d.data() || {}; return { ...x, id: d.id, name: String(x.name || '').slice(0, 80), desc: String(x.desc || '').slice(0, 300) }; });
+
+// ---------- Formulario ----------
+function fillSelect() {
+  const ms = S.marcas.slice().sort(byName);
+  if (F.m && F.m !== '__new' && !marca(F.m)) F.m = '';
+  if (!F.m && !ms.length) F.m = '__new';
+  $('#fM').innerHTML = `${ms.length ? `<option value="" ${F.m ? '' : 'selected'} disabled>Elige la marca…</option>` : ''}${ms.map((m) => `<option value="${esc(m.id)}" ${m.id === F.m ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}<option value="__new" ${F.m === '__new' ? 'selected' : ''}>+ Marca nueva…</option>`;
+  $('#fMn').classList.toggle('hide', F.m !== '__new');
+}
+$('#fM').onchange = (e) => { F.m = e.target.value; fillSelect(); (F.m === '__new' ? $('#fMn') : $('#fPn')).focus(); };
+const msg = (t, k = '') => { const m = $('#fMsg'); m.textContent = t; m.className = `msg ${k}`; };
+
+function writeFailed(e) {
+  if (e?.code === 'invalid_argument') { S.canWrite = false; applyWrite(); return 'Esta cuenta solo puede mirar. Pide al dueño de la página que te comparta como editor.'; }
+  if (e?.code === 'quota_exceeded') return 'Se llenó el espacio de esta página. Quita algunas líneas que ya no se usen.';
+  return 'No se pudo guardar. Revisa el internet y vuelve a intentar.';
+}
+
+let saving = false;
+$('#f').onsubmit = async (e) => {
+  e.preventDefault();
+  if (saving || !db) return;
+  const pName = $('#fPn').value.trim().slice(0, 40);
+  if (!F.m) return msg('Elige la marca.', 'bad');
+  if (F.m === '__new' && !$('#fMn').value.trim()) { $('#fMn').focus(); return msg('Escribe el nombre de la marca nueva.', 'bad'); }
+  if (!pName) { $('#fPn').focus(); return msg('Escribe el nombre de la línea de producto.', 'bad'); }
+  saving = true; $('#fSave').disabled = true; msg('Guardando…');
+  try {
+    // 1. Marca (si ya existe una con ese nombre, se usa esa)
+    let mId = F.m;
+    if (mId === '__new') {
+      const name = $('#fMn').value.trim().slice(0, 40);
+      const same = S.marcas.find((m) => norm(m.name) === norm(name));
+      if (same) mId = same.id;
+      else { const ref = db.collection('marcas').doc(); await ref.set({ name, createdAt: Date.now() }); mId = ref.id; S.marcas.push({ id: mId, name }); }
+    }
+    F.m = mId;
+    // 2. Línea de producto (no se repite dentro de la misma marca)
+    const same = S.productos.find((p) => p.marcaId === mId && norm(p.name) === norm(pName));
+    if (same) { fillSelect(); go(mId); throw { mine: `${same.name} ya está registrada en ${marca(mId)?.name || 'esta marca'}.` }; }
+    await db.collection('productos').doc().set({ marcaId: mId, name: pName, desc: $('#fPd').value.trim().slice(0, 280), createdAt: Date.now() });
+    $('#fMn').value = ''; $('#fPn').value = ''; $('#fPd').value = '';
+    fillSelect();
+    msg(`Guardado: ${pName} en ${marca(mId)?.name || ''}.`, 'ok');
+    go(mId);
+    $('#fPn').focus();
+  } catch (err) { msg(err?.mine || writeFailed(err), 'bad'); }
+  finally { saving = false; $('#fSave').disabled = false; }
+};
+
+// ---------- Inventario ordenado ----------
+// Historial propio para Atrás / Adelante: '' es la vista de todas las marcas; si no, el id de una marca
+const H = { list: [''], i: 0 };
+function go(m) {
+  if (H.list[H.i] === m) { renderShelf(); return; }
+  H.list = H.list.slice(0, H.i + 1);
+  H.list.push(m);
+  H.i = H.list.length - 1;
+  show();
+}
+function step(d) {
+  const n = H.i + d;
+  if (n < 0 || n >= H.list.length) return;
+  H.i = n;
+  show();
+}
+function show() {
+  S.view = H.list[H.i];
+  renderShelf();
+  if ($('#shelf').getBoundingClientRect().top < 0) $('#shelf').scrollIntoView({ block: 'start' });
+}
+function navRow() {
+  const m = marca(S.view);
+  const crumbs = m ? `<button type="button" data-go="">Marcas</button><span aria-hidden="true">›</span><span>${esc(m.name)}</span>` : '<span>Marcas</span>';
+  return `<div class="navrow"><div class="hist"><button type="button" data-step="-1" title="Atrás" aria-label="Atrás" ${H.i > 0 ? '' : 'disabled'}>${ICON.back}</button><button type="button" data-step="1" title="Adelante" aria-label="Adelante" ${H.i < H.list.length - 1 ? '' : 'disabled'}>${ICON.fwd}</button></div>
+    <nav class="crumbs" aria-label="Ubicación">${crumbs}</nav></div>`;
+}
+const edBtn = (kind, id, label, cls = 'ed') => (S.canWrite === false ? '' : `<button type="button" class="btn sm ${cls}" data-edit="${kind}" data-id="${esc(id)}" aria-label="Editar ${esc(label)}">Editar</button>`);
+const lineCard = (x) => `<div class="card"><span class="kb">${esc(marca(x.marcaId)?.name || '')}</span><span class="nm">${esc(x.name)}</span>${x.desc ? `<span class="ds">${esc(x.desc)}</span>` : ''}${edBtn('p', x.id, x.name)}</div>`;
+
+function renderShelf() {
+  const el = $('#shelf');
+  if (S.ready < 2) return;
+  if (S.view && !marca(S.view)) S.view = ''; // si se borró la marca que se estaba mirando
+  const m = marca(S.view);
+  if (m) {
+    const ls = linesOf(m.id);
+    el.innerHTML = `${navRow()}<div class="shelf-head"><div><h2>${esc(m.name)}</h2><div class="sub">${plural(ls.length, 'línea de producto', 'líneas de producto')}</div></div>${edBtn('m', m.id, m.name, '')}</div>
+      ${ls.length ? `<div class="grid">${ls.map(lineCard).join('')}</div>` : '<div class="empty">Esta marca todavía no tiene líneas de producto.</div>'}`;
+    return;
+  }
+  const q = norm(S.q);
+  const ms = S.marcas.slice().sort(byName);
+  let body;
+  if (!ms.length) {
+    body = '<div class="empty"><b>Todavía no hay nada registrado.</b><br>Empieza en «Registrar»: la marca y su primera línea de producto. Aquí aparece todo ordenado.</div>';
+  } else if (q) {
+    const hits = S.productos.filter((p) => norm(p.name).includes(q) || norm(p.desc).includes(q) || norm(marca(p.marcaId)?.name).includes(q)).sort(byName);
+    body = hits.length ? `<p class="sub" style="margin:0 0 10px">${plural(hits.length, 'resultado', 'resultados')}</p><div class="grid">${hits.map(lineCard).join('')}</div>` : '<div class="empty">No hay nada con eso.</div>';
+  } else {
+    body = `<div class="grid">${ms.map((x) => { const ls = linesOf(x.id); return `<div class="card" role="button" tabindex="0" data-open-m="${esc(x.id)}">
+      <span class="nm">${esc(x.name)}</span><span class="ds">${ls.map((p) => esc(p.name)).join(' · ') || 'Sin líneas de producto'}</span><span class="ct">${plural(ls.length, 'línea', 'líneas')}</span></div>`; }).join('')}</div>`;
+  }
+  const had = document.activeElement?.id === 'gq' ? document.activeElement.selectionStart : null;
+  el.innerHTML = `${navRow()}<div class="shelf-head"><div><h2>Inventario ordenado</h2><div class="sub">${plural(ms.length, 'marca', 'marcas')} · ${plural(S.productos.filter((p) => marca(p.marcaId)).length, 'línea de producto', 'líneas de producto')}</div></div></div>
+    ${ms.length ? `<input class="in search" id="gq" type="search" placeholder="Buscar marca o línea de producto…" value="${esc(S.q)}" autocomplete="off">` : ''}<div id="gb">${body}</div>`;
+  const gq = $('#gq');
+  if (gq) { gq.oninput = () => { S.q = gq.value; renderShelf(); }; if (had !== null) { gq.focus(); gq.setSelectionRange(had, had); } }
+}
+$('#shelf').addEventListener('click', (e) => {
+  const st = e.target.closest('[data-step]'); if (st) return step(Number(st.dataset.step));
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { e.stopPropagation(); return ed.dataset.edit === 'm' ? editMarca(ed.dataset.id) : editLine(ed.dataset.id); }
+  const g = e.target.closest('[data-go]'); if (g) return go(g.dataset.go);
+  const om = e.target.closest('[data-open-m]'); if (om) return go(om.dataset.openM);
+});
+$('#shelf').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card[role=button]')) { e.preventDefault(); e.target.click(); } });
+// Alt + ← / → también va atrás y adelante (como en el navegador)
+document.addEventListener('keydown', (e) => {
+  if (!e.altKey || document.querySelector('.ov')) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+});
+
+// ---------- Ventanas para editar ----------
+function dialog(html) {
+  const ov = document.createElement('div');
+  ov.className = 'ov';
+  ov.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', key); };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-x]')) close(); });
+  document.addEventListener('keydown', key);
+  document.body.append(ov);
+  ov.querySelector('input,textarea')?.focus();
+  return { el: ov, close };
+}
+// Borrar pide un segundo toque (no hay ventanas de confirmación del navegador aquí)
+function twoTap(btn, run) {
+  btn.onclick = async () => {
+    if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Toca otra vez para borrar'; return; }
+    btn.disabled = true; await run();
+  };
+}
+const ro = () => S.canWrite === false;
+const acts = (del, delTitle) => `<p class="msg bad" id="dm"></p><div class="acts">${ro() ? '<span></span>' : `<button class="btn danger" id="dd" ${del ? '' : 'disabled'} title="${esc(delTitle)}">Borrar</button>`}<span><button class="btn" data-x>Cerrar</button> ${ro() ? '' : '<button class="btn main" style="width:auto;margin:0" id="ds">Guardar</button>'}</span></div>`;
+function editMarca(id) {
+  const m = marca(id); if (!m) return;
+  const n = linesOf(id).length;
+  const d = dialog(`<h3>${esc(m.name)}</h3><label class="f">Nombre de la marca<input class="in" id="dn" maxlength="40" value="${esc(m.name)}" ${ro() ? 'disabled' : ''}></label>${acts(!n, n ? 'Primero borra sus líneas de producto' : '')}`);
+  if (ro()) return;
+  const $d = (s) => d.el.querySelector(s);
+  $d('#ds').onclick = async () => {
+    const name = $d('#dn').value.trim().slice(0, 40);
+    if (!name) return ($d('#dm').textContent = 'Escribe el nombre.');
+    if (S.marcas.some((x) => x.id !== id && norm(x.name) === norm(name))) return ($d('#dm').textContent = 'Ya hay otra marca con ese nombre.');
+    try { await db.doc(`marcas/${id}`).update({ name }); d.close(); } catch (e) { $d('#dm').textContent = writeFailed(e); }
+  };
+  if (!n) twoTap($d('#dd'), async () => { try { await db.doc(`marcas/${id}`).delete(); d.close(); go(''); } catch (e) { $d('#dm').textContent = writeFailed(e); } });
+}
+function editLine(id) {
+  const p = S.productos.find((x) => x.id === id); if (!p) return;
+  const dis = ro() ? 'disabled' : '';
+  const d = dialog(`<h3>${esc(p.name)}</h3><p class="sub">${esc(marca(p.marcaId)?.name || '')}</p>
+    <label class="f">Línea de producto<input class="in" id="dn" maxlength="40" value="${esc(p.name)}" ${dis}></label>
+    <label class="f">Descripción <span style="font-weight:400">(opcional)</span><textarea class="in" id="dd2" maxlength="280" ${dis}>${esc(p.desc || '')}</textarea></label>${acts(true, '')}`);
+  if (ro()) return;
+  const $d = (s) => d.el.querySelector(s);
+  $d('#ds').onclick = async () => {
+    const name = $d('#dn').value.trim().slice(0, 40);
+    if (!name) return ($d('#dm').textContent = 'Escribe el nombre.');
+    if (S.productos.some((x) => x.id !== id && x.marcaId === p.marcaId && norm(x.name) === norm(name))) return ($d('#dm').textContent = 'Esa marca ya tiene una línea con ese nombre.');
+    try { await db.doc(`productos/${id}`).update({ name, desc: $d('#dd2').value.trim().slice(0, 280) }); d.close(); } catch (e) { $d('#dm').textContent = writeFailed(e); }
+  };
+  twoTap($d('#dd'), async () => { try { await db.doc(`productos/${id}`).delete(); d.close(); } catch (e) { $d('#dm').textContent = writeFailed(e); } });
+}
+
+// ---------- Permisos y conexión ----------
+function applyWrite() {
+  const off = S.canWrite === false;
+  $('#f').querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = off; });
+  if (off) { msg('Esta cuenta solo puede mirar el inventario. Para registrar, el dueño de la página te tiene que compartir como editor.'); document.body.dataset.tab = 'ver'; }
+  renderShelf();
+}
+document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { document.body.dataset.tab = b.dataset.t; document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b)); }; });
+
+fillSelect();
+(async () => {
+  const st = $('#status');
+  const slow = setTimeout(() => { if (S.ready < 2) { st.textContent = 'Sin conexión'; $('#shelf').innerHTML = '<div class="empty">Todavía no se puede llegar a los datos. Revisa el internet; la página sigue intentando.</div>'; } }, 10000);
+  try { db = await claude.use('db'); } catch { db = null; }
+  if (!db) {
+    clearTimeout(slow); st.textContent = 'Sin datos';
+    $('#shelf').innerHTML = '<div class="empty">Para ver y registrar el inventario, abre esta página con tu cuenta de Claude.</div>';
+    S.canWrite = false; $('#f').querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = true; });
+    return;
+  }
+  const seen = new Set();
+  for (const k of ['marcas', 'productos']) {
+    db.collection(k).onSnapshot((snap) => {
+      S[k] = clean(snap);
+      if (!seen.has(k)) { seen.add(k); S.ready = seen.size; }
+      if (S.ready === 2 && !snap.metadata.fromCache) { clearTimeout(slow); st.textContent = 'En vivo'; }
+      fillSelect(); renderShelf();
+    }, () => { st.textContent = 'Sin conexión'; });
+  }
+  try {
+    const user = await claude.use('user');
+    const can = user ? await user.can('data.write') : null;
+    if (can === false) { S.canWrite = false; applyWrite(); }
+    else if (can === true) S.canWrite = true;
+  } catch { /* se decide con la primera escritura */ }
+})();
+}
+</script>
+</body>
+</html>

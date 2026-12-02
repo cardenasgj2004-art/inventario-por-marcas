@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inventario por marcas</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Registro de marcas y líneas de producto, ordenado por marca.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,13 +15,20 @@
    PICTURE: las tarjetas mismas: la marca arriba en dorado, la línea en grande y su descripción.
    COLOUR and TYPE: los de La Guapa: chocolate, dorado y crema; Cormorant Garamond para títulos, Inter para el resto.
    LAYOUT: registro en una columna fija a la izquierda, vitrina a la derecha; en el celular, dos pestañas. */
-:root{color-scheme:light dark;
+:root{
+  --bg:#f7f1e8;--card:#fffdf9;--card2:#f1e7da;
+  --ink:#2e1a14;--ink2:#6b5348;--muted:#8f7d71;
+  --line:#e6d9c8;--choco:#3b1f17;--onchoco:#fff;
+  --gold:#a87b22;--gold-soft:#f3e6cc;
+  --warn:#a35d0c;--bad:#b42318;--ok:#2f7d4f;
+  --serif:'Cormorant Garamond',Georgia,serif;--sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;
   --bg:light-dark(#f7f1e8,#17100d);--card:light-dark(#fffdf9,#221813);--card2:light-dark(#f1e7da,#2c2019);
   --ink:light-dark(#2e1a14,#f3e8dc);--ink2:light-dark(#6b5348,#c9b7a8);--muted:light-dark(#8f7d71,#9c8a7d);
   --line:light-dark(#e6d9c8,#3a2c24);--choco:light-dark(#3b1f17,#e9c98a);--onchoco:light-dark(#fff,#2a1a12);
   --gold:light-dark(#a87b22,#e0b45c);--gold-soft:light-dark(#f3e6cc,#3a2b17);
   --warn:light-dark(#a35d0c,#f0a54a);--bad:light-dark(#b42318,#ff8a7a);--ok:light-dark(#2f7d4f,#7fd3a0);
-  --serif:'Cormorant Garamond',Georgia,serif;--sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+  --serif:'Cormorant Garamond',Georgia,serif;--sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
@@ -30,7 +39,13 @@ h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--card)}
 .top h1{font-family:var(--serif);font-size:clamp(26px,4vw,34px);font-weight:700}
 .top p{margin:2px 0 0;color:var(--ink2);font-size:14px}
-.status{font-size:13px;color:var(--muted);white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end}
+.status{font-size:13px;color:var(--muted);white-space:nowrap;margin-right:4px}
+.status.on{color:var(--ok)}.status.off{color:var(--bad)}
+.dlg p{margin:8px 0 0;color:var(--ink2);font-size:15px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}
+.chk input{width:20px;height:20px;accent-color:var(--choco)}
+header.top{flex-wrap:wrap}
 .tabs{display:none;gap:6px;padding:10px 16px 0}
 .tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .tabs button.on{background:var(--choco);color:var(--onchoco);border-color:var(--choco)}
@@ -86,14 +101,20 @@ textarea.in{resize:vertical;min-height:70px}
   #reg{position:static}
   body[data-tab=ver] #reg,body[data-tab=reg] #shelf{display:none}
 }
-@media (max-width:480px){.status{display:none}}
+@media (max-width:600px){.tools{justify-content:flex-start}}
 @media (prefers-reduced-motion:reduce){.card,.hist button{transition:none}}
 </style>
 </head>
 <body data-tab="reg">
 <header class="top">
-  <div><h1>Inventario por marcas</h1><p>Se registra a la izquierda y se ordena solo: cada marca con sus líneas de producto.</p></div>
-  <span class="status" id="status">Conectando…</span>
+  <div><h1>Inventario por marcas</h1><p>Se registra a la izquierda y se ordena solo: cada marca con sus líneas de producto. Los datos se guardan en línea: quien entra con la misma clave ve y registra lo mismo, en vivo.</p></div>
+  <div class="tools">
+    <span class="status" id="status" title="">Conectando…</span>
+    <button type="button" class="btn sm" id="xCsv" title="Descargar todo para abrirlo en Excel">Descargar Excel</button>
+    <button type="button" class="btn sm" id="xBak" title="Guardar un archivo con todo, para tenerlo de respaldo o pasarlo a otro equipo">Guardar respaldo</button>
+    <label class="btn sm" for="xLoad" title="Cargar un respaldo guardado antes">Cargar respaldo</label><input type="file" id="xLoad" accept="application/json,.json" class="hide">
+    <button type="button" class="btn sm" id="xOut" title="Olvidar la clave en este equipo">Cambiar clave</button>
+  </div>
 </header>
 <nav class="tabs" aria-label="Secciones">
   <button type="button" data-t="reg" class="on">Registrar</button>
@@ -119,7 +140,7 @@ textarea.in{resize:vertical;min-height:70px}
   </section>
   <section id="shelf" aria-live="polite"><div class="empty">Cargando el inventario…</div></section>
 </main>
-<script>
+<script type="module">
 {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -144,16 +165,19 @@ const clean = (snap) => snap.docs.map((d) => { const x = d.data() || {}; return 
 function fillSelect() {
   const ms = S.marcas.slice().sort(byName);
   if (F.m && F.m !== '__new' && !marca(F.m)) F.m = '';
-  if (!F.m && !ms.length) F.m = '__new';
+  // Sin marcas, el formulario empieza en «Marca nueva»; cuando llegan las marcas guardadas, pide elegir una
+  if (!ms.length && !F.m) { F.m = '__new'; F.auto = true; }
+  else if (ms.length && F.auto) { F.m = ''; F.auto = false; }
   $('#fM').innerHTML = `${ms.length ? `<option value="" ${F.m ? '' : 'selected'} disabled>Elige la marca…</option>` : ''}${ms.map((m) => `<option value="${esc(m.id)}" ${m.id === F.m ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}<option value="__new" ${F.m === '__new' ? 'selected' : ''}>+ Marca nueva…</option>`;
   $('#fMn').classList.toggle('hide', F.m !== '__new');
 }
-$('#fM').onchange = (e) => { F.m = e.target.value; fillSelect(); (F.m === '__new' ? $('#fMn') : $('#fPn')).focus(); };
+$('#fM').onchange = (e) => { F.auto = false; F.m = e.target.value; fillSelect(); (F.m === '__new' ? $('#fMn') : $('#fPn')).focus(); };
 const msg = (t, k = '') => { const m = $('#fMsg'); m.textContent = t; m.className = `msg ${k}`; };
 
 function writeFailed(e) {
-  if (e?.code === 'invalid_argument') { S.canWrite = false; applyWrite(); return 'Esta cuenta solo puede mirar. Pide al dueño de la página que te comparta como editor.'; }
-  if (e?.code === 'quota_exceeded') return 'Se llenó el espacio de esta página. Quita algunas líneas que ya no se usen.';
+  if (e?.code === 'permission-denied') return 'La base de datos no dejó guardar. Revisa que las reglas de Firestore estén publicadas.';
+  if (e?.code === 'resource-exhausted') return 'Se llegó al límite gratis de Firebase por hoy. Mañana vuelve a funcionar.';
+  if (e?.code === 'invalid-argument') return 'Algún dato es demasiado largo. Acórtalo e intenta otra vez.';
   return 'No se pudo guardar. Revisa el internet y vuelve a intentar.';
 }
 
@@ -263,13 +287,13 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Ventanas para editar ----------
-function dialog(html) {
+function dialog(html, { locked = false } = {}) {
   const ov = document.createElement('div');
   ov.className = 'ov';
   ov.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;
   const close = () => { ov.remove(); document.removeEventListener('keydown', key); };
-  const key = (e) => { if (e.key === 'Escape') close(); };
-  ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-x]')) close(); });
+  const key = (e) => { if (e.key === 'Escape' && !locked) close(); };
+  ov.addEventListener('click', (e) => { if (!locked && (e.target === ov || e.target.closest('[data-x]'))) close(); });
   document.addEventListener('keydown', key);
   document.body.append(ov);
   ov.querySelector('input,textarea')?.focus();
@@ -319,38 +343,165 @@ function editLine(id) {
 function applyWrite() {
   const off = S.canWrite === false;
   $('#f').querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = off; });
-  if (off) { msg('Esta cuenta solo puede mirar el inventario. Para registrar, el dueño de la página te tiene que compartir como editor.'); document.body.dataset.tab = 'ver'; }
+  if (off) document.body.dataset.tab = 'ver';
   renderShelf();
 }
 document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { document.body.dataset.tab = b.dataset.t; document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b)); }; });
 
-fillSelect();
-(async () => {
-  const st = $('#status');
-  const slow = setTimeout(() => { if (S.ready < 2) { st.textContent = 'Sin conexión'; $('#shelf').innerHTML = '<div class="empty">Todavía no se puede llegar a los datos. Revisa el internet; la página sigue intentando.</div>'; } }, 10000);
-  try { db = await claude.use('db'); } catch { db = null; }
-  if (!db) {
-    clearTimeout(slow); st.textContent = 'Sin datos';
-    $('#shelf').innerHTML = '<div class="empty">Para ver y registrar el inventario, abre esta página con tu cuenta de Claude.</div>';
-    S.canWrite = false; $('#f').querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = true; });
+// ---------- Base de datos en línea (Firebase · Cloud Firestore) ----------
+// 1) Pega aquí la configuración de tu proyecto de Firebase (Configuración del proyecto → Tus apps → App web).
+//    Estos datos no son secretos: lo que protege la información es la clave de acceso y las reglas de Firestore.
+const FIREBASE = {
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  storageBucket: '',
+  messagingSenderId: '',
+  appId: '',
+};
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2';
+// 2) Cada clave de acceso es un «espacio» propio: espacios/<huella de la clave>/marcas y …/productos.
+//    La clave nunca se guarda ni se envía; solo su huella (SHA-256), que no se puede revertir.
+const SPACE_KEY = 'inventario-por-marcas.espacio';
+
+async function fingerprint(clave) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`inventario-por-marcas|${clave.trim()}`));
+  return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+// Misma forma que la base de la versión de Claude, así el resto del código no cambia
+function fireDB(fs, fdb, base) {
+  const ref = (col, id) => fs.doc(fdb, `${base}/${col}/${id}`);
+  const one = (col, id) => ({ id, set: (d) => fs.setDoc(ref(col, id), d), update: (d) => fs.updateDoc(ref(col, id), d), delete: () => fs.deleteDoc(ref(col, id)) });
+  return {
+    collection: (col) => ({
+      doc: (id) => one(col, id || newId()),
+      onSnapshot: (next, err) => fs.onSnapshot(fs.collection(fdb, `${base}/${col}`), (snap) => next({
+        docs: snap.docs.map((d) => ({ id: d.id, exists: true, data: () => d.data() })), metadata: { fromCache: snap.metadata.fromCache },
+      }), err),
+    }),
+    doc: (path) => { const [c, i] = path.split('/'); return one(c, i); },
+  };
+}
+
+// ---------- Descargar y respaldo ----------
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Excel: una fila por línea de producto (las marcas sin líneas también salen, con la línea vacía)
+$('#xCsv').onclick = () => {
+  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Marca', 'Línea de producto', 'Descripción']];
+  for (const m of S.marcas.slice().sort(byName)) {
+    const ls = linesOf(m.id);
+    if (!ls.length) rows.push([m.name, '', '']);
+    for (const l of ls) rows.push([m.name, l.name, l.desc]);
+  }
+  download(`inventario-por-marcas-${today()}.csv`, '﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+};
+// Respaldo: un archivo con todo (sirve también para pasar lo que se registró en la versión sin internet)
+const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
+$('#xBak').onclick = () => download(`respaldo-inventario-por-marcas-${today()}.json`, JSON.stringify({
+  app: 'inventario-por-marcas', v: 1, at: new Date().toISOString(),
+  marcas: Object.fromEntries(S.marcas.map((m) => [m.id, pick(m, ['name', 'createdAt'])])),
+  productos: Object.fromEntries(S.productos.map((p) => [p.id, pick(p, ['marcaId', 'name', 'desc', 'createdAt'])])),
+}, null, 2), 'application/json');
+$('#xLoad').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file || !db) return;
+  let o;
+  try {
+    o = JSON.parse(await file.text());
+    if (o.app !== 'inventario-por-marcas' || typeof o.marcas !== 'object' || typeof o.productos !== 'object') throw new Error();
+  } catch { msg('Ese archivo no es un respaldo de esta página.', 'bad'); return; }
+  const ms = Object.entries(o.marcas); const ps = Object.entries(o.productos);
+  if (!confirm(`Cargar este respaldo (${plural(ms.length, 'marca', 'marcas')}, ${plural(ps.length, 'línea', 'líneas')})?\nSe agregan a lo que ya hay; lo que tenga el mismo registro se actualiza.`)) return;
+  const okId = (id) => /^[\w-]{1,60}$/.test(id);
+  const str = (v, n) => String(v ?? '').slice(0, n);
+  msg('Cargando respaldo…');
+  try {
+    for (const [id, m] of ms) if (okId(id) && str(m.name, 40)) await db.doc(`marcas/${id}`).set({ name: str(m.name, 40), createdAt: Number(m.createdAt) || Date.now() });
+    for (const [id, p] of ps) if (okId(id) && str(p.name, 40) && okId(String(p.marcaId))) await db.doc(`productos/${id}`).set({ marcaId: String(p.marcaId), name: str(p.name, 40), desc: str(p.desc, 280), createdAt: Number(p.createdAt) || Date.now() });
+    go(''); msg('Respaldo cargado.', 'ok');
+  } catch (err) { msg(writeFailed(err), 'bad'); }
+};
+
+// ---------- Clave de acceso ----------
+function askKey() {
+  const d = dialog(`<h3>Clave de acceso</h3>
+    <p>Escribe la clave para entrar. Si es la primera vez, invéntala (8 letras o números como mínimo) y compártela solo con quien deba registrar. Todos los que usen la misma clave ven y registran lo mismo.</p>
+    <form id="kf" novalidate><label class="f">Clave<input class="in" id="kc" type="password" autocomplete="current-password" maxlength="80"></label>
+    <label class="chk"><input type="checkbox" id="kr" checked> Recordarla en este equipo</label>
+    <p class="msg bad" id="km"></p>
+    <div class="acts"><span></span><button class="btn main" style="width:auto;margin:0">Entrar</button></div></form>
+    <p class="note">Si la olvidas no se puede recuperar: con otra clave se abre un inventario vacío.</p>`, { locked: true });
+  d.el.querySelector('#kf').onsubmit = async (e) => {
+    e.preventDefault();
+    const c = d.el.querySelector('#kc').value;
+    if (c.trim().length < 8) { d.el.querySelector('#km').textContent = 'La clave debe tener al menos 8 letras o números.'; return; }
+    const space = await fingerprint(c);
+    if (d.el.querySelector('#kr').checked) { try { localStorage.setItem(SPACE_KEY, space); } catch { /* sin almacenamiento */ } }
+    d.close();
+    start(space);
+  };
+}
+$('#xOut').onclick = () => {
+  if (!confirm('¿Olvidar la clave en este equipo? Los datos no se borran: se vuelven a ver al escribir la misma clave.')) return;
+  try { localStorage.removeItem(SPACE_KEY); } catch { /* sin almacenamiento */ }
+  location.reload();
+};
+
+// ---------- Arranque ----------
+const lock = (on) => { $('#f').querySelectorAll('input,select,textarea,button').forEach((x) => { x.disabled = on; }); ['#xCsv', '#xBak', '#xOut'].forEach((s) => { $(s).disabled = on; }); };
+const setStatus = (t, k = '') => { const st = $('#status'); st.textContent = t; st.className = `status ${k}`; };
+let started = false;
+async function start(space) {
+  if (started) return;
+  started = true;
+  setStatus('Conectando…');
+  $('#status').title = `Espacio ${space.slice(0, 6).toUpperCase()}: quien ve este mismo código está en el mismo inventario`;
+  let fs, app;
+  try {
+    const [a, f] = await Promise.all([import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-firestore.js`)]);
+    app = a.initializeApp(FIREBASE); fs = f;
+  } catch {
+    setStatus('Sin conexión', 'off');
+    $('#shelf').innerHTML = '<div class="empty">No se pudo cargar la base de datos. Revisa el internet y vuelve a cargar la página.</div>';
     return;
   }
+  db = fireDB(fs, fs.getFirestore(app), `espacios/${space}`);
+  lock(false);
+  const slow = setTimeout(() => { if (S.ready < 2) { setStatus('Sin conexión', 'off'); $('#shelf').innerHTML = '<div class="empty">Todavía no se puede llegar a los datos. Revisa el internet; la página sigue intentando.</div>'; } }, 10000);
   const seen = new Set();
   for (const k of ['marcas', 'productos']) {
     db.collection(k).onSnapshot((snap) => {
       S[k] = clean(snap);
       if (!seen.has(k)) { seen.add(k); S.ready = seen.size; }
-      if (S.ready === 2 && !snap.metadata.fromCache) { clearTimeout(slow); st.textContent = 'En vivo'; }
+      if (S.ready === 2) { clearTimeout(slow); setStatus(snap.metadata.fromCache ? 'Sin conexión' : 'En vivo', snap.metadata.fromCache ? 'off' : 'on'); }
       fillSelect(); renderShelf();
-    }, () => { st.textContent = 'Sin conexión'; });
+    }, (err) => {
+      clearTimeout(slow); setStatus('Sin acceso', 'off');
+      $('#shelf').innerHTML = `<div class="empty">${err?.code === 'permission-denied' ? 'La base de datos no deja leer. Revisa que las reglas de Firestore estén publicadas.' : 'Se perdió la conexión con la base de datos. Vuelve a cargar la página.'}</div>`;
+    });
   }
-  try {
-    const user = await claude.use('user');
-    const can = user ? await user.can('data.write') : null;
-    if (can === false) { S.canWrite = false; applyWrite(); }
-    else if (can === true) S.canWrite = true;
-  } catch { /* se decide con la primera escritura */ }
-})();
+}
+
+fillSelect();
+lock(true);
+if (!FIREBASE.projectId) {
+  setStatus('Sin base de datos', 'off');
+  $('#shelf').innerHTML = '<div class="empty"><b>Falta conectar la base de datos.</b><br>Pega la configuración de Firebase en <code>FIREBASE</code>, al principio del código de esta página.</div>';
+} else {
+  let saved = '';
+  try { saved = localStorage.getItem(SPACE_KEY) || ''; } catch { /* sin almacenamiento */ }
+  if (/^[0-9a-f]{64}$/.test(saved)) start(saved); else askKey();
+}
 }
 </script>
 </body>

@@ -1,0 +1,22 @@
+rules_version = '2';
+// Reglas de Cloud Firestore para inventario-por-marcas (index.html).
+// Cada clave de acceso es un espacio propio: espacios/<huella SHA-256 de la clave>/marcas y /productos.
+// Solo quien conoce la clave puede llegar a su espacio; nadie puede listar los espacios.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /espacios/{espacio}/{coleccion}/{id} {
+      function enEspacio() {
+        return espacio.matches('^[0-9a-f]{64}$') && coleccion in ['marcas', 'productos'];
+      }
+      function datosOk() {
+        let d = request.resource.data;
+        return d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && d.keys().hasOnly(['name', 'marcaId', 'desc', 'createdAt'])
+          && (!('desc' in d) || (d.desc is string && d.desc.size() <= 300))
+          && (!('marcaId' in d) || (d.marcaId is string && d.marcaId.size() <= 60));
+      }
+      allow read, delete: if enEspacio();
+      allow create, update: if enEspacio() && datosOk();
+    }
+  }
+}

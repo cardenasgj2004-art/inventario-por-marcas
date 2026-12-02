@@ -4,15 +4,29 @@ Página aparte (no es parte de la app de inventario de La Guapa) para **recopila
 
 - **Registrar:** 1) la marca (elegir una o crear una nueva) y 2) la línea de producto con su descripción opcional. Una línea no se repite dentro de la misma marca.
 - **Inventario ordenado:** todas las marcas; al tocar una, sus líneas. Botones Atrás / Adelante, buscador y «Editar» para cambiar o borrar.
-
-## Dónde funciona
-
-La página está publicada como artifact de Claude: https://claude.ai/artifact/FR5FcZbNS5CQVrdGAU9dZS
-
-Los datos se guardan en la base de datos de ese artifact (`claude.use('db')`, colecciones `marcas` y `productos`). Para registrar hay que entrar con una cuenta de Claude que tenga permiso de editor en el artifact.
-
-Abierto fuera de Claude (por ejemplo, con GitHub Pages o haciendo doble clic en `index.html`), la página se ve pero **no guarda nada**: dice «Para ver y registrar el inventario, abre esta página con tu cuenta de Claude». Para usarla en otro lado habría que conectarla a otra base de datos.
+- **Descargar Excel**, **Guardar respaldo** y **Cargar respaldo**.
 
 ## Archivos
 
-- `index.html`: toda la página (HTML, estilos y código en un solo archivo, sin librerías).
+| Archivo | Qué es |
+|---|---|
+| `index.html` | La página web, conectada a una base de datos en línea (Firebase · Cloud Firestore). |
+| `firestore.rules` | Las reglas de seguridad que hay que publicar en Firestore. |
+| `version-claude.html` | La versión que vive como página de Claude (https://claude.ai/artifact/FR5FcZbNS5CQVrdGAU9dZS). |
+
+## Cómo se protege la información
+
+Al entrar, la página pide una **clave de acceso** (mínimo 8 letras o números). Quien entra con la misma clave ve y registra lo mismo, en vivo. La clave nunca se guarda ni se envía: la página calcula su huella (SHA-256) y guarda los datos en `espacios/<huella>/marcas` y `espacios/<huella>/productos`. Las reglas no dejan listar los espacios, así que sin la clave no se llega a los datos. Si se olvida la clave no se puede recuperar.
+
+Los datos de `FIREBASE` en `index.html` no son secretos (Firebase los pone en todas las páginas web); lo que protege es la clave y las reglas.
+
+## Ponerla en marcha
+
+1. En https://console.firebase.google.com crear un proyecto (Google Analytics no hace falta).
+2. **Compilación → Firestore Database → Crear base de datos**, en modo producción.
+3. En **Reglas**, reemplazar todo por el contenido de `firestore.rules` y **Publicar**.
+4. En **Configuración del proyecto → Tus apps**, agregar una app **web** (`</>`) y copiar el bloque `firebaseConfig`.
+5. Pegar esos valores en `const FIREBASE = { … }`, al principio del código de `index.html`.
+6. Publicarla: por ejemplo con GitHub Pages (**Settings → Pages → Deploy from a branch → main**), o subir `index.html` a cualquier hosting.
+
+El plan gratis de Firebase (Spark) alcanza de sobra: 50 000 lecturas y 20 000 escrituras por día.

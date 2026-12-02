@@ -384,6 +384,33 @@ function fireDB(fs, fdb, base) {
   };
 }
 
+// Mientras no se pegue la configuración de Firebase, la página igual funciona: guarda en este navegador.
+const LOCAL_KEY = 'inventario-por-marcas.v1';
+function localDB() {
+  let data;
+  const read = (txt) => { try { const o = JSON.parse(txt) || {}; return { marcas: o.marcas || {}, productos: o.productos || {} }; } catch { return { marcas: {}, productos: {} }; } };
+  try { data = read(localStorage.getItem(LOCAL_KEY)); } catch { data = read(null); }
+  const subs = {};
+  const save = () => { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); } catch { throw { code: 'quota_exceeded' }; } };
+  const emit = (col) => (subs[col] || []).forEach((f) => f());
+  const snap = (col) => ({ docs: Object.entries(data[col]).map(([id, d]) => ({ id, exists: true, data: () => d })), metadata: { fromCache: false } });
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const doc = (col, id) => ({
+    id,
+    async set(d) { data[col][id] = { ...d }; save(); emit(col); },
+    async update(d) { if (!data[col][id]) throw { code: 'unavailable' }; Object.assign(data[col][id], d); save(); emit(col); },
+    async delete() { delete data[col][id]; save(); emit(col); },
+  });
+  // Si la página está abierta en otra pestaña, los cambios de una aparecen en la otra
+  window.addEventListener('storage', (e) => { if (e.key === LOCAL_KEY) { data = read(e.newValue); emit('marcas'); emit('productos'); } });
+  return {
+    collection: (col) => ({ doc: (id) => doc(col, id || newId()), onSnapshot(next) { const f = () => next(snap(col)); (subs[col] ||= []).push(f); f(); return () => {}; } }),
+    doc: (path) => { const [c, i] = path.split('/'); return doc(c, i); },
+    dump: () => JSON.parse(JSON.stringify(data)),
+    load(o) { data = read(JSON.stringify(o)); save(); emit('marcas'); emit('productos'); },
+  };
+}
+
 // ---------- Descargar y respaldo ----------
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -495,8 +522,12 @@ async function start(space) {
 fillSelect();
 lock(true);
 if (!FIREBASE.projectId) {
-  setStatus('Sin base de datos', 'off');
-  $('#shelf').innerHTML = '<div class="empty"><b>Falta conectar la base de datos.</b><br>Pega la configuración de Firebase en <code>FIREBASE</code>, al principio del código de esta página.</div>';
+  // Sin Firebase todavía: modo de este navegador (lo registrado se pasa a la nube después con Guardar / Cargar respaldo)
+  db = localDB();
+  lock(false); $('#xOut').classList.add('hide');
+  setStatus('Guardado solo en este navegador', 'off');
+  $('#status').title = 'Todavía no está conectada a la base de datos en línea. Lo que se registre queda en este navegador; con «Guardar respaldo» se puede pasar a la versión en línea.';
+  for (const k of ['marcas', 'productos']) db.collection(k).onSnapshot((snap) => { S[k] = clean(snap); S.ready = Math.min(2, S.ready + 1); fillSelect(); renderShelf(); });
 } else {
   let saved = '';
   try { saved = localStorage.getItem(SPACE_KEY) || ''; } catch { /* sin almacenamiento */ }

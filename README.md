@@ -20,6 +20,13 @@ Al entrar, la página pide una **clave de acceso** (mínimo 8 letras o números)
 
 Los datos de `FIREBASE` en `index.html` no son secretos (Firebase los pone en todas las páginas web); lo que protege es la clave y las reglas.
 
+## Verla ya
+
+- Vista previa directa desde este repositorio: https://raw.githack.com/cardenasgj2004-art/inventario-por-marcas/main/index.html
+- Con GitHub Pages activado (paso 6 de abajo): https://cardenasgj2004-art.github.io/inventario-por-marcas/
+
+Mientras no se pegue la configuración de Firebase, la página funciona igual pero **guarda solo en el navegador** (arriba dice «Guardado solo en este navegador»). Lo registrado así se pasa a la versión en línea con **Guardar respaldo** y después **Cargar respaldo**.
+
 ## Ponerla en marcha
 
 1. En https://console.firebase.google.com crear un proyecto (Google Analytics no hace falta).

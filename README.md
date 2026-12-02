@@ -22,6 +22,7 @@ Los datos de `FIREBASE` en `index.html` no son secretos (Firebase los pone en to
 
 ## Verla ya
 
+- **Publicada en Vercel:** https://inventario-por-marcas.vercel.app (se actualiza sola con cada cambio en `main`).
 - Vista previa directa desde este repositorio: https://raw.githack.com/cardenasgj2004-art/inventario-por-marcas/main/index.html
 - Con GitHub Pages activado (paso 6 de abajo): https://cardenasgj2004-art.github.io/inventario-por-marcas/
 
